@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Medicine Stock Availability</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;margin:0;background:#f2f5f3;color:#17241e}
+header{background:#0a6b4a;color:#fff;padding:16px}h1{margin:0;font-size:22px}header p{margin:4px 0 0}
+main{max-width:800px;margin:12px auto;padding:0 10px}.c{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+h2{margin:0 0 8px;font-size:17px}input{width:100%;padding:10px;border:1px solid #bbb;border-radius:6px;font:inherit;margin:8px 0}
+table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #eee}td:last-child{text-align:right;font-weight:600}
+.in{color:#0a6b4a}.low{color:#b26a00}.out{color:#b00020}.warn{background:#fff3cd;padding:8px;border-radius:6px}
+.ph{display:flex;gap:12px;align-items:center}.ph img{width:80px;height:80px;object-fit:cover;border-radius:8px}
+small{color:#555}button{padding:9px 14px;border:0;border-radius:6px;background:#0a6b4a;color:#fff;cursor:pointer}
+@media print{.np{display:none}}
+</style>
+<header class=np><h1 id=nm>Medical Store</h1><p id=ad></p></header>
+<main>
+<section class="c np" id=lic></section>
+<section class="c np"><h2>Medicine availability</h2><p id=up><small>Loading…</small></p><input id=q placeholder="Search medicine…" oninput=show()><table id=t></table>
+<small>Availability is indicative. Please call the shop to confirm before visiting.</small></section>
+<section class=c style="text-align:center"><h2>Scan to check stock</h2><div id=qr style="display:inline-block"></div><p><b id=nm2></b></p><button class=np onclick=print()>Print counter QR</button></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),L={in:'Available',low:'Low stock',out:'Not available'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D={store:{},items:[]};
+try{new QRCode($('#qr'),{text:location.href.split('?')[0].split('#')[0],width:170,height:170})}catch(e){}
+fetch('data/store.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;info();show()}).catch(()=>$('#up').innerHTML='<small>Stock list will appear after the first update.</small>');
+function info(){const s=D.store;document.title=s.name+' – Stock';$('#nm').textContent=$('#nm2').textContent=s.name||'';$('#ad').textContent=s.addr||'';
+$('#lic').innerHTML=`<h2>Licence &amp; pharmacist details</h2><div class=ph><img src="pharmacist.jpg" alt="" onerror="this.style.display='none'"><div>
+<div><b>Drug licence no.:</b> ${esc(s.lic)}</div><div><b>Valid till:</b> ${esc(s.licTo)}</div><div><b>Registered pharmacist:</b> ${esc(s.ph)}</div>
+<div><b>Registration no.:</b> ${esc(s.phReg)}</div><div><b>Premises:</b> ${esc(s.addr)}</div><div><b>Phone:</b> ${esc(s.phone)}</div></div></div>`;
+const t=new Date(D.updated),old=Date.now()-t>7*864e5;
+$('#up').innerHTML=`<small>Stock last updated: <b>${t.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</b></small>`+(old?'<div class=warn>This list is more than 7 days old.</div>':'')}
+function show(){const q=$('#q').value.toLowerCase();$('#t').innerHTML=D.items.filter(i=>i.n.toLowerCase().includes(q)).map(i=>`<tr><td>${esc(i.n)}<td class=${i.s}>${L[i.s]}`).join('')||'<tr><td>No medicines found'}
+</script>
